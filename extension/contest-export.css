@@ -1,0 +1,9 @@
+.cfpro-contest-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .5em;
+  margin: 1em 0;
+}
+.cfpro-contest-actions input[type="submit"] { padding: 0 .75em; }
+@media print { .cfpro-contest-actions { display: none; } }

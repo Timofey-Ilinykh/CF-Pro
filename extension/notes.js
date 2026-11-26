@@ -1,0 +1,138 @@
+CFPro.createNotes = problem => {
+  const { tr, element, button, disclosure, status, setStatus, extension } = CFPro;
+  const { sync, onChanged } = extension.storage;
+  const key = `note:${problem.id}`;
+  const { details, body } = disclosure(tr("Личные заметки", "Personal notes"));
+
+  const form = element("form", "cfpro-form");
+  const label = element("label", "cfpro-label", tr("Текст заметки (Markdown)", "Note text (Markdown)"));
+  const input = element("textarea", "cfpro-input");
+  input.id = "cfpro-note";
+  input.rows = 5;
+  input.disabled = true;
+  label.htmlFor = input.id;
+
+  const preview = element("div", "cfpro-preview");
+  preview.id = "cfpro-note-preview";
+  preview.hidden = true;
+  const toggle = button(tr("Предпросмотр", "Preview"));
+  toggle.disabled = true;
+  toggle.setAttribute("aria-controls", preview.id);
+  toggle.setAttribute("aria-expanded", "false");
+  const save = button(tr("Сохранить", "Save"));
+  save.type = "submit";
+  save.disabled = true;
+  const actions = element("div", "cfpro-actions");
+  actions.append(save, toggle);
+  const message = status();
+  form.append(label, input, preview, actions, message);
+  body.append(form);
+
+  let saved = "";
+  let loading = false;
+  let loaded = false;
+  let saving = false;
+
+  function updateSaveButton() {
+    save.disabled = !loaded || saving || input.value === saved;
+  }
+
+  function renderPreview() {
+    preview.innerHTML = input.value.trim() ? renderMarkdown(input.value) : "";
+    if (!preview.childNodes.length) preview.textContent = tr("Заметка пуста.", "The note is empty.");
+  }
+
+  async function load() {
+    if (!details.open || loaded || loading) return;
+    loading = true;
+    setStatus(message, tr("Загрузка заметки…", "Loading note…"));
+    try {
+      const data = await sync.get(key);
+      saved = typeof data[key] === "string" ? data[key] : "";
+      input.value = saved;
+      input.disabled = false;
+      toggle.disabled = false;
+      loaded = true;
+      setStatus(message, "");
+    } catch {
+      setStatus(message, tr("Заметка недоступна. Сверните и снова откройте блок.", "Could not load the note. Close and reopen this section to retry."), true);
+    } finally {
+      loading = false;
+    }
+  }
+
+  details.addEventListener("toggle", load);
+
+  onChanged.addListener((changes, area) => {
+    if (!loaded || area !== "sync" || !changes[key] || saving) return;
+    const incoming = changes[key].newValue || "";
+    if (input.value === saved) {
+      input.value = incoming;
+      if (!preview.hidden) renderPreview();
+      setStatus(message, tr("Заметка обновлена.", "Note updated."));
+    } else if (incoming !== saved) {
+      setStatus(message, tr("Заметка изменилась в другом окне. Сохранение заменит ту версию.", "The note changed elsewhere. Saving will replace that version."));
+    }
+    saved = incoming;
+    updateSaveButton();
+  });
+
+  input.addEventListener("input", () => {
+    updateSaveButton();
+    if (!saving) setStatus(message, "");
+  });
+
+  toggle.addEventListener("click", () => {
+    const show = preview.hidden;
+    if (show) renderPreview();
+    preview.hidden = !show;
+    label.hidden = input.hidden = show;
+    toggle.setAttribute("aria-expanded", String(show));
+    toggle.textContent = show ? tr("Редактировать", "Edit") : tr("Предпросмотр", "Preview");
+    if (!show) input.focus();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    const text = input.value;
+    const bytes = new TextEncoder().encode(key + JSON.stringify(text)).length;
+    if (bytes > 8192) {
+      setStatus(message, tr("Заметка превышает лимит синхронизации (8 КБ). Сократите текст.", "This note exceeds the 8 KB sync limit. Shorten the text."), true);
+      return;
+    }
+
+    saving = true;
+    updateSaveButton();
+    setStatus(message, tr("Сохранение…", "Saving…"));
+    try {
+      if (text) await sync.set({ [key]: text });
+      else await sync.remove(key);
+      saved = text;
+      setStatus(message, tr("Заметка сохранена.", "Note saved."));
+    } catch {
+      setStatus(message, tr("Сохранить заметку не удалось. Проверьте свободное место в хранилище браузера и повторите попытку.", "Could not save. Check available browser storage and try again."), true);
+    } finally {
+      saving = false;
+      updateSaveButton();
+    }
+  });
+
+  return details;
+
+  function renderMarkdown(source) {
+    const escape = text => text.replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+
+    const renderer = new marked.Renderer();
+    renderer.html = ({ text }) => escape(text);
+    renderer.image = ({ text }) => escape(text);
+    renderer.link = function ({ href, tokens }) {
+      const label = this.parser.parseInline(tokens);
+      if (!/^https?:\/\//i.test(href)) return label;
+      return `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+    };
+    return marked.parse(source, { renderer, async: false });
+  }
+};

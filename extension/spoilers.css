@@ -1,0 +1,4 @@
+#sidebar .sidebox:has(> .caption.titled):has(.tag-box):not(.cfpro-tags-open) > :not(.caption),
+#sidebar .cfpro-tags-panel:not(.cfpro-tags-open) > :not(.caption) {
+  display: none !important;
+}

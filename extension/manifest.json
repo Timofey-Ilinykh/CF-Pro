@@ -1,0 +1,56 @@
+{
+  "manifest_version": 3,
+  "name": "CF Pro",
+  "version": "1.2.3",
+  "description": "Keyboard shortcuts, quick submissions, Markdown notes, and Codeforces statistics.",
+  "permissions": ["storage"],
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "64": "icons/64.png", "128": "icons/128.png" },
+  "action": { "default_title": "CF Pro", "default_popup": "settings.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "cf-pro-extension@codeforces-tools.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["websiteContent"] }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.codeforces.com/contest/*/problems*", "https://*.codeforces.com/gym/*/problems*", "https://*.codeforces.com/group/*/contest/*/problems*", "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problems*"],
+      "js": ["vendor/html2pdf.bundle.min.js"]
+    },
+    {
+      "matches": ["https://*.codeforces.com/contest/*", "https://*.codeforces.com/gym/*", "https://*.codeforces.com/group/*/contest/*", "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*"],
+      "js": ["contest-export.js"],
+      "css": ["contest-export.css"]
+    },
+    {
+      "matches": [
+        "https://*.codeforces.com/problemset/problem/*/*",
+        "https://*.codeforces.com/problemsets/*/problem/*",
+        "https://*.codeforces.com/contest/*/problem/*",
+        "https://*.codeforces.com/gym/*/problem/*",
+        "https://*.codeforces.com/group/*/contest/*/problem/*",
+        "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problem/*"
+      ],
+      "css": ["spoilers.css"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*.codeforces.com/problemset/problem/*/*",
+        "https://*.codeforces.com/problemsets/*/problem/*",
+        "https://*.codeforces.com/contest/*/problem/*",
+        "https://*.codeforces.com/gym/*/problem/*",
+        "https://*.codeforces.com/group/*/contest/*/problem/*",
+        "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problem/*"
+      ],
+      "css": ["content.css"],
+      "js": ["common.js", "settings.js", "vendor/marked.umd.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
+    },
+    {
+      "matches": ["https://codeforces.com/profile/*", "https://www.codeforces.com/profile/*"],
+      "css": ["content.css"],
+      "js": ["common.js", "profile.js"]
+    }
+  ]
+}
