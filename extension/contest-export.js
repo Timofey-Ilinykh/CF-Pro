@@ -3,22 +3,21 @@
   if (!route) return;
   const ru = /^ru\b/i.test(new URL(location.href).searchParams.get("locale") || document.documentElement.lang);
   if (!route[2]) {
-    const table = document.querySelector("#pageContent table.problems");
-    if (!table) return;
-    const url = new URL(location.href);
-    url.pathname = route[1] + "/problems";
+    const allProblems = [...document.querySelectorAll("#pageContent a[href]")].find(link =>
+      link.origin === location.origin && link.pathname.replace(/\/$/, "") === route[1] + "/problems");
+    if (!allProblems) return;
+    const url = new URL(allProblems.href);
+    for (const [key, value] of new URL(location.href).searchParams) {
+      if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+    }
     url.hash = "cfpro-pdf";
-    const actions = document.createElement("form");
-    actions.className = "cfpro-contest-actions";
-    const button = document.createElement("input");
-    button.type = "submit";
-    button.value = ru ? "Экспорт в PDF" : "Export to PDF";
-    actions.append(button);
-    actions.addEventListener("submit", event => {
-      event.preventDefault();
-      window.open(url.href, "_blank", "noopener");
-    });
-    (table.closest(".datatable") || table.closest(".roundbox") || table).after(actions);
+    const link = document.createElement("a");
+    link.className = "cfpro-pdf-link";
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = ru ? "Экспорт в PDF" : "Export to PDF";
+    allProblems.after(link);
     return;
   }
   if (location.hash !== "#cfpro-pdf") return;
