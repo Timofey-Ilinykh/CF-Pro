@@ -4,11 +4,11 @@ CFPro.createNotes = problem => {
   const key = `note:${problem.id}`;
   const { details, body } = disclosure(tr("Личные заметки", "Personal notes"));
 
-  const form = element("form", "cfpro-form");
+  const form = element("form", "cfpro-form cfpro-notes-form");
   const label = element("label", "cfpro-label", tr("Текст заметки (Markdown)", "Note text (Markdown)"));
   const input = element("textarea", "cfpro-input");
   input.id = "cfpro-note";
-  input.rows = 5;
+  input.rows = 6;
   input.disabled = true;
   label.htmlFor = input.id;
 
@@ -19,13 +19,61 @@ CFPro.createNotes = problem => {
   toggle.disabled = true;
   toggle.setAttribute("aria-controls", preview.id);
   toggle.setAttribute("aria-expanded", "false");
-  const save = button(tr("Сохранить", "Save"));
+  const save = element("input", "submit cfpro-native-submit");
+  save.value = tr("Сохранить", "Save");
   save.type = "submit";
   save.disabled = true;
+  const download = button(tr("Скачать .md", "Download .md"));
+  download.disabled = true;
+  const formats = element("div", "cfpro-actions cfpro-note-formats");
+  formats.setAttribute("role", "group");
+  formats.setAttribute("aria-label", tr("Форматирование Markdown", "Markdown formatting"));
+  const commands = [
+    ["B", tr("Жирный", "Bold"), "**", "**", "strong"],
+    ["I", tr("Курсив", "Italic"), "*", "*", "em"],
+    ["S", tr("Зачёркнутый", "Strikethrough"), "~~", "~~", "s"],
+    ["H", tr("Заголовок", "Heading"), "## "],
+    ["•", tr("Маркированный список", "Bulleted list"), "- "],
+    ["</>", tr("Блок кода", "Code block"), "\x60\x60\x60\n", "\n\x60\x60\x60", "code", true],
+    ["↗", tr("Ссылка", "Link"), "[", "](https://)"]
+  ];
+  for (const [symbol, name, before, after, tag, ownLines] of commands) {
+    const control = button(symbol);
+    control.title = name;
+    control.setAttribute("aria-label", name);
+    if (tag) control.replaceChildren(element(tag, "", symbol));
+    control.addEventListener("click", () => {
+      let start = input.selectionStart;
+      const end = input.selectionEnd;
+      let prefix = before;
+      let suffix = after || "";
+      if (!after) start = input.value.slice(0, start).lastIndexOf("\n") + 1;
+      if (ownLines) {
+        if (start > 0 && input.value[start - 1] !== "\n") prefix = "\n" + prefix;
+        if (end < input.value.length && input.value[end] !== "\n") suffix += "\n";
+      }
+      const selection = input.value.slice(start, end);
+      const selected = after ? selection : selection.replaceAll("\n", "\n" + before);
+      input.setRangeText(prefix + selected + suffix, start, end);
+      input.focus();
+      input.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+      input.dispatchEvent(new Event("input"));
+    });
+    formats.append(control);
+  }
+  formats.hidden = true;
+  const tools = element("div", "cfpro-note-tools");
+  tools.append(formats, toggle);
+  const editor = element("div", "cfpro-note-editor");
+  editor.append(tools, input, preview);
   const actions = element("div", "cfpro-actions");
-  actions.append(save, toggle);
+  actions.append(save, download);
   const message = status();
-  form.append(label, input, preview, actions, message);
+  const files = CFPro.createNoteFiles(problem, message);
+  files.panel.hidden = true;
+  const footer = element("div", "cfpro-form-footer");
+  footer.append(actions, message);
+  form.append(label, editor, footer, files.panel);
   body.append(form);
 
   let saved = "";
@@ -35,6 +83,7 @@ CFPro.createNotes = problem => {
 
   function updateSaveButton() {
     save.disabled = !loaded || saving || input.value === saved;
+    download.disabled = !loaded || !input.value.trim();
   }
 
   function renderPreview() {
@@ -53,6 +102,9 @@ CFPro.createNotes = problem => {
       input.disabled = false;
       toggle.disabled = false;
       loaded = true;
+      formats.hidden = files.panel.hidden = false;
+      files.load();
+      updateSaveButton();
       setStatus(message, "");
     } catch {
       setStatus(message, tr("Заметка недоступна. Сверните и снова откройте блок.", "Could not load the note. Close and reopen this section to retry."), true);
@@ -82,11 +134,21 @@ CFPro.createNotes = problem => {
     if (!saving) setStatus(message, "");
   });
 
+  download.addEventListener("click", async () => {
+    const filename = problem.id.replace(/[^\w-]+/g, "-") + ".md";
+    try {
+      if (!await extension.runtime.sendMessage({ type: "downloadNote", filename, text: input.value })) throw new Error();
+      setStatus(message, tr("Загрузка Markdown началась.", "Markdown download started."));
+    } catch {
+      setStatus(message, tr("Не удалось скачать заметку. Проверьте папку в настройках CF Pro.", "Could not download note. Check the folder in CF Pro settings."), true);
+    }
+  });
+
   toggle.addEventListener("click", () => {
     const show = preview.hidden;
     if (show) renderPreview();
     preview.hidden = !show;
-    label.hidden = input.hidden = show;
+    formats.hidden = input.hidden = show;
     toggle.setAttribute("aria-expanded", String(show));
     toggle.textContent = show ? tr("Редактировать", "Edit") : tr("Предпросмотр", "Preview");
     if (!show) input.focus();

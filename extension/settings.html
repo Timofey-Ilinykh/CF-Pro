@@ -12,5 +12,14 @@
   <header><img src="icons/128.png" width="48" height="48" alt=""><h1>CF Pro</h1><small id="version"></small></header>
   <label><input type="checkbox" id="shortcuts" disabled><span></span></label>
   <p id="message" role="status"></p>
+  <form id="note-folder">
+    <label for="folder" id="folder-label">Папка для заметок</label>
+    <p id="folder-help">Относительно папки загрузок браузера</p>
+    <div class="folder-controls">
+      <input id="folder" type="text" maxlength="120" aria-describedby="folder-help folder-status" disabled>
+      <input type="submit" id="folder-save" value="Сохранить" disabled>
+    </div>
+    <p id="folder-status" role="status"></p>
+  </form>
 </body>
 </html>

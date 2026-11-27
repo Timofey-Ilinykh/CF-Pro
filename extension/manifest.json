@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
   "name": "CF Pro",
-  "version": "1.2.3",
+  "version": "1.3.0",
   "description": "Keyboard shortcuts, quick submissions, Markdown notes, and Codeforces statistics.",
-  "permissions": ["storage"],
+  "permissions": ["storage", "downloads"],
+  "background": { "scripts": ["downloads.js"], "service_worker": "downloads.js" },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "64": "icons/64.png", "128": "icons/128.png" },
   "action": { "default_title": "CF Pro", "default_popup": "settings.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
   "browser_specific_settings": {
@@ -45,7 +46,7 @@
         "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problem/*"
       ],
       "css": ["content.css"],
-      "js": ["common.js", "settings.js", "vendor/marked.umd.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
+      "js": ["common.js", "settings.js", "vendor/marked.umd.js", "note-files.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
     },
     {
       "matches": ["https://codeforces.com/profile/*", "https://www.codeforces.com/profile/*"],

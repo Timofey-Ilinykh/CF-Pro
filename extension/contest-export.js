@@ -33,8 +33,19 @@
       for (const statement of statements) {
         const copy = statement.cloneNode(true);
         copy.querySelectorAll("script, .MathJax_Preview, .MJX_Assistive_MathML").forEach(node => node.remove());
+        for (const sample of copy.querySelectorAll(".sample-test")) {
+          for (const input of sample.querySelectorAll(":scope > .input")) {
+            const output = input.nextElementSibling;
+            const pair = document.createElement("div");
+            pair.className = "cfpro-pdf-example";
+            input.before(pair);
+            pair.append(input);
+            if (output?.matches(".output")) pair.append(output);
+          }
+        }
         const worker = html2pdf().set({
           margin: 10,
+          pagebreak: { mode: ["css"], avoid: [".cfpro-pdf-example", ".sample-test .input", ".sample-test .output", ".test-example-line"] },
           html2canvas: { scale: 1.5, useCORS: true, logging: false },
           jsPDF: { unit: "mm", format: "a4", compress: true }
         });

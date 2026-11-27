@@ -11,40 +11,46 @@ CFPro.createQuickSubmit = problem => {
   compiler.id = "cfpro-compiler";
   compiler.required = true;
   compiler.disabled = true;
-  const compilerLabel = element("label", "cfpro-label", tr("Язык:", "Language:"));
+  const compilerLabel = element("label", "cfpro-label", tr("Язык", "Language"));
   compilerLabel.htmlFor = compiler.id;
+  const language = element("div", "cfpro-submit-language");
+  language.append(compilerLabel, compiler);
 
   const source = element("textarea", "cfpro-input cfpro-source");
   source.id = "cfpro-source";
   source.rows = 8;
   source.spellcheck = false;
-  const sourceLabel = element("label", "cfpro-label", tr("Исходный код:", "Source code:"));
+  const sourceLabel = element("label", "cfpro-label", tr("Исходный код", "Source code"));
   sourceLabel.htmlFor = source.id;
+  const editor = element("div", "cfpro-submit-editor");
+  editor.append(sourceLabel, source);
 
   const drop = element("div", "cfpro-drop");
   const fileInput = element("input");
   fileInput.id = "cfpro-source-file";
   fileInput.type = "file";
   fileInput.hidden = true;
-  const uploadLabel = element("label", "cfpro-label", tr("Выберите файл:", "Choose file:"));
-  uploadLabel.htmlFor = fileInput.id;
   const choose = button(tr("Выбрать файл", "Choose file"));
   const remove = button(tr("Убрать файл", "Remove file"));
   remove.hidden = true;
   const fileLabel = element("span", "cfpro-file-label");
+  fileLabel.id = "cfpro-source-file-label";
   fileLabel.setAttribute("aria-live", "polite");
+  choose.setAttribute("aria-describedby", fileLabel.id);
   drop.append(fileInput, choose, fileLabel, remove);
 
-  const send = button(tr("Отослать", "Submit"));
+  const send = element("input", "submit cfpro-native-submit");
+  send.value = tr("Отослать", "Submit");
   send.type = "submit";
-  send.classList.add("cfpro-send");
   send.disabled = true;
   const retry = button(tr("Загрузить снова", "Try again"));
   retry.hidden = true;
   const actions = element("div", "cfpro-actions");
   actions.append(send, retry);
   const message = status();
-  form.append(compilerLabel, compiler, sourceLabel, source, uploadLabel, drop, actions, message);
+  const footer = element("div", "cfpro-form-footer");
+  footer.append(actions, message);
+  form.append(language, editor, drop, footer);
   body.append(form);
 
   let selectedFile = null;
@@ -56,9 +62,10 @@ CFPro.createQuickSubmit = problem => {
     selectedFile = file;
     fileInput.value = "";
     fileLabel.textContent = file ? file.name : tr("или перетащите файл сюда", "or drop a file here");
-    sourceLabel.hidden = source.hidden = Boolean(file);
+    editor.hidden = Boolean(file);
     source.disabled = Boolean(file);
     remove.hidden = !file;
+    drop.classList.toggle("cfpro-has-file", Boolean(file));
   }
 
   updateFile(null);
