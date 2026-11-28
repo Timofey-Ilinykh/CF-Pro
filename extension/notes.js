@@ -87,7 +87,8 @@ CFPro.createNotes = problem => {
   }
 
   function renderPreview() {
-    preview.innerHTML = input.value.trim() ? renderMarkdown(input.value) : "";
+    preview.replaceChildren();
+    if (input.value.trim()) preview.append(renderMarkdown(input.value));
     if (!preview.childNodes.length) preview.textContent = tr("Заметка пуста.", "The note is empty.");
   }
 
@@ -195,6 +196,35 @@ CFPro.createNotes = problem => {
       if (!/^https?:\/\//i.test(href)) return label;
       return `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     };
-    return marked.parse(source, { renderer, async: false });
+    const parsed = CFPro.parsePage(marked.parse(source, { renderer, async: false }));
+    const allowed = new Set("p br hr h1 h2 h3 h4 h5 h6 strong em del a pre code blockquote ul ol li table thead tbody tr th td input".split(" "));
+    const fragment = document.createDocumentFragment();
+    function appendChildren(parent, target) {
+      for (const node of parent.childNodes) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          target.append(node.textContent);
+          continue;
+        }
+        if (!allowed.has(node.localName)) continue;
+        const child = document.createElement(node.localName);
+        if (node.localName === "a" && /^https?:\/\//i.test(node.getAttribute("href") || "")) {
+          child.href = node.href;
+          child.target = "_blank";
+          child.rel = "noopener noreferrer";
+        } else if (node.localName === "input") {
+          if (node.type !== "checkbox") continue;
+          child.type = "checkbox";
+          child.disabled = true;
+          child.checked = node.checked;
+        } else if (node.localName === "ol") child.start = node.start;
+        else if (["th", "td"].includes(node.localName) && ["left", "center", "right"].includes(node.align)) {
+          child.style.textAlign = node.align;
+        }
+        appendChildren(node, child);
+        target.append(child);
+      }
+    }
+    appendChildren(parsed.body, fragment);
+    return fragment;
   }
 };

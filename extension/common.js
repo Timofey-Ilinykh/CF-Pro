@@ -70,9 +70,7 @@ globalThis.CFPro = (() => {
   }
 
   function parsePage(html) {
-    const template = document.createElement("template");
-    template.innerHTML = html;
-    return template.content;
+    return new DOMParser().parseFromString(html, "text/html");
   }
 
   function siteUrl(path) {
