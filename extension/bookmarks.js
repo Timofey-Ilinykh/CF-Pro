@@ -3,6 +3,14 @@
   const storage = extension.storage.local;
   const prefix = "bookmark:";
 
+  function readRating(page) {
+    for (const tag of page.querySelectorAll("#sidebar .tag-box")) {
+      const match = tag.textContent.trim().match(/^\*\s*(\d+)$/);
+      if (match) return Number(match[1]);
+    }
+    return null;
+  }
+
   CFPro.addBookmarkButton = (problem, title) => {
     const control = element("button", "cfpro-bookmark");
     control.type = "button";
@@ -47,7 +55,7 @@
           update(false);
         } else {
           const name = title.textContent.trim();
-          const record = { name, path: location.pathname, savedAt: Date.now() };
+          const record = { name, path: location.pathname, savedAt: Date.now(), rating: readRating(document) };
           await storage.set({ [key]: record });
           update(record);
         }
@@ -85,11 +93,19 @@
     const panel = element("section", "cfpro cfpro-panel cfpro-profile");
     const heading = element("h2", "cfpro-panel-title", title);
     const body = element("div", "cfpro-panel-body");
-    const list = element("ul", "cfpro-problem-list");
+    const list = element("ol", "cfpro-problem-list");
     const message = status();
     body.append(list, message);
     panel.append(heading, body);
     content.prepend(panel);
+    const lookups = new Map();
+    async function lookupRating(path) {
+      const response = await fetch(siteUrl(path), { signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("Unavailable problem");
+      const page = CFPro.parsePage(await response.text());
+      if (!page.querySelector(".problem-statement")) throw new Error("Missing statement");
+      return readRating(page);
+    }
     async function render() {
       try {
         const data = await storage.get(null);
@@ -101,15 +117,31 @@
           setStatus(message, tr("Нажмите звезду в правом верхнем углу условия, чтобы сохранить задачу здесь.", "Click the star in the upper-right corner of a problem to save it here."));
           return;
         }
-        for (const [, { name, path }] of entries) {
-          const row = element("li");
-          const code = problemPage(path).code;
-          const problemLink = element("a", "", name || code);
-          problemLink.href = siteUrl(path).href;
-          row.append(problemLink);
+        const missing = [];
+        for (const [, { name, path, rating }] of entries) {
+          const { code, index } = problemPage(path);
+          const cleanName = (name || "").replace(new RegExp("^" + index + "\\s*[.．]\\s*", "i"), "").trim();
+          const cacheKey = "problem-rating:" + problemPage(path).id;
+          const cached = data[cacheKey];
+          const known = Number.isInteger(rating) ? rating : cached?.rating;
+          const row = CFPro.problemListRow(code, cleanName, path, known);
           list.append(row);
+          if (known == null && (!cached || Date.now() - cached.time > 86400000)) {
+            missing.push({ row, path, cacheKey, code, cleanName });
+          }
         }
         setStatus(message, "");
+        for (const { row, path, cacheKey, code, cleanName } of missing) {
+          if (!row.isConnected) break;
+          try {
+            if (!lookups.has(path)) lookups.set(path, lookupRating(path));
+            const rating = await lookups.get(path);
+            if (rating !== null) row.replaceWith(CFPro.problemListRow(code, cleanName, path, rating));
+            await storage.set({ [cacheKey]: { rating, time: Date.now() } });
+          } catch {
+            lookups.delete(path);
+          }
+        }
       } catch {
         list.replaceChildren();
         setStatus(message, tr("Не удалось загрузить сохранённые задачи.", "Could not load saved problems."), true);

@@ -83,5 +83,17 @@ globalThis.CFPro = (() => {
     return target;
   }
 
-  return { tr, element, button, disclosure, status, setStatus, problemPage, parsePage, siteUrl, extension };
+  function problemListRow(code, name, path, rating) {
+    const row = element("li");
+    const label = name ? code + " — " + name : code;
+    if (path) {
+      const link = element("a", "", label);
+      link.href = siteUrl(path).href;
+      row.append(link);
+    } else row.append(label);
+    if (Number.isInteger(rating)) row.append(element("small", "", "★ " + rating));
+    return row;
+  }
+
+  return { tr, element, button, disclosure, status, setStatus, problemPage, problemListRow, parsePage, siteUrl, extension };
 })();

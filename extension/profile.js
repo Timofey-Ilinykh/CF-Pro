@@ -88,15 +88,7 @@
     if (problems.length) {
       const list = element("ol", "cfpro-problem-list");
       for (const problem of problems) {
-        const row = element("li");
-        const label = [problem.contest, problem.index].join("") + " — " + problem.name;
-        if (problem.path) {
-          const link = element("a", "", label);
-          link.href = CFPro.siteUrl(problem.path).href;
-          row.append(link);
-        } else row.append(label);
-        if (problem.rating !== null) row.append(element("small", "", "★ " + problem.rating));
-        list.append(row);
+        list.append(CFPro.problemListRow([problem.contest, problem.index].join(""), problem.name, problem.path, problem.rating));
       }
       body.append(list);
     } else body.append(element("p", "cfpro-status", empty));
