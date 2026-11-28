@@ -23,6 +23,8 @@
   const problem = problemPage(location.pathname);
   const statement = document.querySelector("#pageContent .problem-statement:not(.rendered-preview), .problemindexholder .problem-statement");
   if (!statement || !problem) return;
+  const title = statement.querySelector(".header > .title");
+  if (title) CFPro.addBookmarkButton(problem, title);
 
   const tools = element("div", "cfpro cfpro-problem-tools");
   if (referenceCaption) {

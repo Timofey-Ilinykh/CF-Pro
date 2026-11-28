@@ -2,7 +2,9 @@
   const { tr, element, button, status, setStatus } = CFPro;
   const handle = location.pathname.match(/^\/profile\/([\w.-]+)\/?$/)?.[1];
   const content = document.getElementById("pageContent");
-  if (!handle || !content) return;
+  if (!content) return;
+  const savedPanel = CFPro.addSavedProblemsTab(content, handle);
+  if (!handle) return;
 
   const panel = element("section", "cfpro cfpro-panel cfpro-profile");
   const heading = element("h2", "cfpro-panel-title", tr("Решённые задачи", "Solved problems"));
@@ -15,6 +17,7 @@
   body.append(message, retry);
   panel.append(heading, body);
   content.append(panel);
+  if (savedPanel) panel.after(savedPanel);
 
   const pageSize = 1000;
   const ratingColors = [
@@ -68,17 +71,20 @@
         solved.filter(problem => problem.rating !== null).sort((a, b) => b.rating - a.rating).slice(0, 10),
         tr("Нет решённых задач с рейтингом.", "No rated problems solved."));
       problemList(tr("Нерешённые задачи", "Unsolved problems"), all.filter(problem => !problem.solved),
-        tr("Все задачи с посылками решены.", "No unsolved problems with submissions."));
+        tr("Все задачи с посылками решены.", "No unsolved problems with submissions."), true);
     } catch {
       setStatus(message, tr("Не удалось загрузить статистику из Codeforces.", "Could not load statistics from Codeforces."), true);
       retry.hidden = false;
     }
   }
 
-  function problemList(title, problems, empty) {
-    const section = element("section", "cfpro cfpro-panel cfpro-profile");
-    const body = element("div", "cfpro-panel-body");
-    section.append(element("h2", "cfpro-panel-title", title), body);
+  function problemList(title, problems, empty, collapsible = false) {
+    const { details: section, body } = collapsible ? CFPro.disclosure(title) : {
+      details: element("section", "cfpro-panel"),
+      body: element("div", "cfpro-panel-body")
+    };
+    section.classList.add("cfpro", "cfpro-profile");
+    if (!collapsible) section.append(element("h2", "cfpro-panel-title", title), body);
     if (problems.length) {
       const list = element("ol", "cfpro-problem-list");
       for (const problem of problems) {
@@ -94,7 +100,8 @@
       }
       body.append(list);
     } else body.append(element("p", "cfpro-status", empty));
-    content.append(section);
+    if (savedPanel && !collapsible) savedPanel.before(section);
+    else content.append(section);
   }
 
   function render(solved) {

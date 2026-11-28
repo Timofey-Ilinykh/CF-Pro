@@ -301,7 +301,7 @@
   .cfpro-chart-controls { max-width: 12rem; }
 }
 .cfpro-rating-plot {
-  --cfpro-plot-height: clamp(16rem, 32cqw, 24rem);
+  --cfpro-plot-height: clamp(18rem, 36cqw, 27rem);
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 6px;
@@ -455,3 +455,42 @@
 .cfpro-problem-list li { padding: .2em 0; }
 .cfpro-problem-list a { color: #214d87; }
 .cfpro-problem-list small { margin-left: .6em; color: #555; }
+
+.cfpro-bookmark-header { position: relative; }
+.cfpro-bookmark-header > .title { padding-inline: 32px; }
+.cfpro-bookmark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  vertical-align: middle;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #3b5998;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.cfpro-bookmark:hover { background: #edf1f8; }
+.cfpro-bookmark[aria-pressed="true"] { color: #8c5c08; }
+.cfpro-bookmark:disabled { opacity: .65; cursor: default; }
+.cfpro-bookmark:focus-visible { outline: 2px solid #3b5998; }
+.cfpro-bookmark-message:empty { display: none; }
+.cfpro-bookmark-message { color: #b00000; }
+.cfpro-bookmarks-tab a[aria-current="page"] { text-decoration: underline; text-underline-offset: .3em; }
+.cfpro-profile-with-bookmarks > .cfpro-saved-panel[hidden],
+.cfpro-saved-view > :not(.cfpro-saved-panel, :has(.cfpro-bookmarks-tab)),
+.cfpro-submissions-hidden,
+.status-frame-datatable[hidden] { display: none !important; }
+.cfpro-submission-controls { margin: .65em 0; }
+.cfpro-submission-controls label { display: inline-flex; align-items: center; gap: .45em; cursor: pointer; }
+.cfpro-submission-controls input { margin: 0; accent-color: #3b5998; }
+@media (pointer: coarse) {
+  .cfpro-bookmark-header > .title { padding-inline: 44px; }
+  .cfpro-bookmark { min-width: 44px; min-height: 44px; }
+}
