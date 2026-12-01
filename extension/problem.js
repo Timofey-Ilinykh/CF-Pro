@@ -1,5 +1,5 @@
 (() => {
-  const { element, problemPage, createNotes, createQuickSubmit } = CFPro;
+  const { element, problemPage, createNotes, setupSidebarSubmit } = CFPro;
 
   const captions = document.querySelectorAll("#sidebar .sidebox > .caption.titled");
   let referenceCaption;
@@ -33,8 +33,11 @@
     tools.style.setProperty("--cfpro-caption-weight", style.fontWeight);
     tools.style.setProperty("--cfpro-caption-family", style.fontFamily);
   }
-  const quickSubmit = createQuickSubmit(problem);
-  tools.append(quickSubmit, createNotes(problem));
+  tools.hidden = true;
   statement.after(tools);
-  CFPro.startProblemShortcuts(problem, quickSubmit);
+  CFProSettings.observeToggle("showNotes", enabled => {
+    if (enabled && !tools.firstElementChild) tools.append(createNotes(problem));
+    tools.hidden = !enabled;
+  });
+  CFPro.startProblemShortcuts(problem, setupSidebarSubmit(problem));
 })();

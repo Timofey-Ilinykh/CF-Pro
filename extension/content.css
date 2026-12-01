@@ -32,14 +32,11 @@
 .cfpro-problem-tools {
   --cfpro-form-line: #aebac8;
   --cfpro-form-surface: #f3f6fa;
-  --cfpro-form-accent: #3b5998;
   --cfpro-form-ink: #425268;
   margin: 1em 0;
   font: inherit;
 }
-.cfpro-problem-tools .cfpro-panel-body { padding: 1em; }
-.cfpro-problem-tools .cfpro-form { width: min(100%, 76rem); margin: 0 auto; }
-.cfpro-problem-tools .cfpro-label { margin: 0 0 5px; font-weight: bold; }
+.cfpro-problem-tools[hidden] { display: none !important; }
 
 .cfpro-panel {
   background: #fff;
@@ -71,12 +68,19 @@
   padding: .3em .5em;
 }
 .cfpro-panel > summary:hover { background: #f5f6f8; }
-.cfpro-problem-tools .cfpro-panel[open] > summary { background: var(--cfpro-form-surface); }
 
 .cfpro-panel[open] > .cfpro-panel-title,
 .cfpro-profile > .cfpro-panel-title {
   border-bottom: 1px solid var(--cfpro-border);
   border-radius: 5px 5px 0 0;
+}
+
+.cfpro .cfpro-notes > .cfpro-panel-title {
+  font-family: var(--cfpro-caption-family, inherit);
+  font-size: var(--cfpro-caption-size, 1.5rem);
+  font-weight: var(--cfpro-caption-weight, bold);
+  padding: 0;
+  margin-bottom: .65em;
 }
 
 .cfpro-profile > .cfpro-panel-title {
@@ -86,7 +90,6 @@
 
 .cfpro-panel-body { container-type: inline-size; padding: 12px; }
 .cfpro-form { margin: 0; }
-.cfpro-label { display: block; font-weight: bold; margin: 0 0 4px; }
 
 .cfpro .cfpro-input {
   background: #fff;
@@ -110,7 +113,6 @@
 .cfpro-problem-tools textarea.cfpro-input { line-height: 1.5; }
 
 .cfpro textarea.cfpro-input { resize: vertical; width: 100%; }
-.cfpro textarea.cfpro-source { font-family: Consolas, monospace; tab-size: 4; }
 
 .cfpro .cfpro-button {
   background: #efefef;
@@ -140,25 +142,43 @@
   height: 2em;
 }
 .cfpro-native-submit:not(:disabled) { color: black; }
+#sidebar .cfpro-sidebar-editor label {
+  display: block;
+  margin: .55rem 0 .75rem;
+  font-size: 1.1rem;
+}
+#sidebar .cfpro-sidebar-source {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  font: 1.15rem/1.4 Consolas, monospace;
+}
+#sidebar :is(.cfpro-sidebar-source, .cfpro-clipboard-submit):focus-visible {
+  outline: 2px solid #3b5998;
+  outline-offset: 2px;
+}
+#sidebar .cfpro-sidebar-submit-actions {
+  display: inline-flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .45em;
+  max-width: 100%;
+}
+#sidebar .cfpro-sidebar-submit-actions .submit {
+  margin-inline: 0;
+  width: auto !important;
+}
+#sidebar .cfpro-sidebar-submit-actions .ajax-loading-gif { position: static !important; }
+#sidebar .output-only :is(.cfpro-sidebar-editor, .cfpro-clipboard-submit) { display: none; }
 
-.cfpro-actions, .cfpro-drop {
+.cfpro-actions {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
-.cfpro-drop {
-  background: var(--cfpro-form-surface);
-  border: 1px dashed var(--cfpro-form-line);
-  border-radius: 4px;
-  padding: 7px 9px;
-}
-
-.cfpro-drop.cfpro-has-file { border-style: solid; }
-.cfpro-drop.cfpro-dragging { background: #e4edf9; outline: 1px solid var(--cfpro-form-accent); }
-.cfpro-file-label { min-width: 0; color: var(--cfpro-form-ink); overflow-wrap: anywhere; }
-.cfpro-has-file .cfpro-file-label { flex: 1 1 10em; color: inherit; }
 
 .cfpro .cfpro-status {
   margin: 8px 0 0;
@@ -167,21 +187,6 @@
 
 .cfpro .cfpro-status:empty { margin: 0; }
 .cfpro .cfpro-status.cfpro-error { color: #b00000; }
-
-.cfpro-submit-form {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.cfpro-submit-language {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 10px;
-}
-.cfpro-submit-language .cfpro-label { margin: 0; }
-.cfpro-submit-language select { width: min(100%, 31em); }
-.cfpro-submit-editor textarea { font-size: max(1em, 13px); }
 
 .cfpro-form-footer {
   display: flex;
@@ -197,6 +202,15 @@
   border-radius: 4px;
   margin-bottom: 10px;
 }
+.cfpro-note-actions .cfpro-native-submit {
+  flex: 0 0 auto;
+  width: 8.5em;
+  margin: 0;
+  padding-inline: .5em;
+  cursor: pointer;
+  font-size: .9em;
+}
+.cfpro-notes .cfpro-native-submit:disabled { cursor: default; }
 .cfpro-note-tools {
   display: flex;
   align-items: center;
@@ -217,7 +231,7 @@
 .cfpro-note-editor textarea:focus-visible { outline-offset: -2px; }
 .cfpro-preview {
   box-sizing: border-box;
-  min-height: calc(9em + 16px);
+  min-height: calc(7.5em + 16px);
   overflow: auto;
   overflow-wrap: anywhere;
   padding: 8px 10px;
@@ -234,22 +248,7 @@
   background: transparent;
   color: var(--cfpro-form-ink);
 }
-.cfpro-problem-tools .cfpro-note-formats .cfpro-button:hover { background: #e8eef6; }
-.cfpro-note-files { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--cfpro-border); }
-.cfpro-note-files-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-.cfpro .cfpro-note-files p { margin: 0; font-weight: bold; }
-.cfpro .cfpro-note-files ul { list-style: none; margin: 0; padding: 0; }
-.cfpro .cfpro-note-files li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
-  overflow-wrap: anywhere;
-}
-.cfpro-note-files li span { flex: 1 1 8em; min-width: 0; }
-.cfpro-note-files .cfpro-actions { gap: 6px; }
-
+.cfpro-problem-tools .cfpro-note-formats .cfpro-button:not(:disabled):hover { background: #e8eef6; }
 .cfpro-profile {
   --cfpro-chart-grid: #dce3ea;
   --cfpro-chart-muted: #4e5b6a;
@@ -298,7 +297,8 @@
   .cfpro-chart-controls { gap: 4px 6px; }
 }
 @container (max-width: 30rem) {
-  .cfpro-chart-controls { max-width: 12rem; }
+  .cfpro-chart-header { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .cfpro-chart-controls { justify-content: flex-start; margin-inline-start: 0; }
 }
 .cfpro-rating-plot {
   --cfpro-plot-height: clamp(18rem, 36cqw, 27rem);
@@ -446,8 +446,8 @@
 
 @media (max-width: 560px) {
   .cfpro .cfpro-bar-row { grid-template-columns: minmax(5ch, 44%) minmax(0, 1fr) minmax(3ch, auto); }
-  .cfpro .cfpro-button { min-height: 44px; }
-  .cfpro-problem-tools .cfpro-note-formats .cfpro-button { min-width: 36px; min-height: 36px; }
+  .cfpro .cfpro-button,
+  .cfpro-notes .cfpro-native-submit { min-height: 44px; }
   .cfpro summary { box-sizing: border-box; min-height: 44px; }
 }
 
@@ -488,9 +488,12 @@
 .cfpro-submissions-hidden,
 .status-frame-datatable[hidden] { display: none !important; }
 .cfpro-submission-controls { margin: .65em 0; }
-.cfpro-submission-controls label { display: inline-flex; align-items: center; gap: .45em; cursor: pointer; }
+.cfpro-submission-controls label { display: inline-flex; align-items: center; min-height: 32px; gap: .55em; cursor: pointer; }
 .cfpro-submission-controls input { margin: 0; accent-color: #3b5998; }
 @media (pointer: coarse) {
   .cfpro-bookmark-header > .title { padding-inline: 44px; }
   .cfpro-bookmark { min-width: 44px; min-height: 44px; }
+  .cfpro-notes :is(.cfpro-button, .cfpro-native-submit),
+  .cfpro-submission-controls label { min-height: 44px; }
+  .cfpro-problem-tools .cfpro-note-formats .cfpro-button { min-width: 44px; }
 }

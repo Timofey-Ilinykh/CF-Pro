@@ -9,17 +9,38 @@
   <script defer src="settings-popup.js"></script>
 </head>
 <body>
-  <header><img src="icons/128.png" width="48" height="48" alt=""><h1>CF Pro</h1><small id="version"></small></header>
-  <label><input type="checkbox" id="shortcuts" disabled><span></span></label>
-  <p id="message" role="status"></p>
-  <form id="note-folder">
-    <label for="folder" id="folder-label">Папка для заметок</label>
-    <p id="folder-help">Относительно папки загрузок браузера</p>
-    <div class="folder-controls">
-      <input id="folder" type="text" maxlength="120" aria-describedby="folder-help folder-status" disabled>
-      <input type="submit" id="folder-save" value="Сохранить" disabled>
+  <header class="popup-header">
+    <img src="icons/128.png" width="44" height="44" alt="">
+    <div class="popup-title"><h1>CF Pro</h1><p id="settings-title">Настройки</p></div>
+    <small id="version"></small>
+  </header>
+  <main>
+    <div class="settings-switches">
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong id="shortcuts-label">Горячие клавиши</strong>
+          <span id="shortcuts-help">Навигация и отправка на странице задачи</span>
+        </span>
+        <input type="checkbox" class="cfpro-toggle" id="shortcuts" aria-labelledby="shortcuts-label" aria-describedby="shortcuts-help" disabled>
+      </label>
+      <label class="setting-row">
+        <span class="setting-copy">
+          <strong id="showNotes-label">Личные заметки</strong>
+          <span id="showNotes-help">Показывать редактор под условием</span>
+        </span>
+        <input type="checkbox" class="cfpro-toggle" id="showNotes" aria-labelledby="showNotes-label" aria-describedby="showNotes-help" disabled>
+      </label>
+      <p id="message" class="setting-status" role="status"></p>
     </div>
-    <p id="folder-status" role="status"></p>
-  </form>
+    <form id="note-folder">
+      <label for="folder" id="folder-label">Папка для заметок</label>
+      <p id="folder-help">Путь внутри папки загрузок браузера. Оставьте поле пустым, чтобы сохранять прямо в неё.</p>
+      <div class="folder-controls">
+        <input id="folder" type="text" maxlength="120" placeholder="CF Pro" spellcheck="false" aria-describedby="folder-help folder-status" disabled>
+        <input type="submit" id="folder-save" value="Сохранить" disabled>
+      </div>
+      <p id="folder-status" class="setting-status" role="status"></p>
+    </form>
+  </main>
 </body>
 </html>

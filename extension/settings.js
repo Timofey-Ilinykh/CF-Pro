@@ -1,20 +1,20 @@
 globalThis.CFProSettings = (() => {
   const { local, onChanged } = (globalThis.browser ?? globalThis.chrome).storage;
 
-  function observeShortcuts(apply) {
-    const defaults = { shortcuts: true };
+  function observeToggle(key, apply) {
+    const defaults = { [key]: true };
     let revision = 0;
     async function refresh() {
       const version = ++revision;
-      const { shortcuts } = await local.get(defaults).catch(() => defaults);
-      if (version === revision) apply(shortcuts);
+      const settings = await local.get(defaults).catch(() => defaults);
+      if (version === revision) apply(settings[key]);
     }
 
     onChanged.addListener((changes, area) => {
-      if (area === "local" && "shortcuts" in changes) refresh();
+      if (area === "local" && key in changes) refresh();
     });
     refresh();
   }
 
-  return { observeShortcuts, setShortcuts: shortcuts => local.set({ shortcuts }) };
+  return { observeToggle, setToggle: (key, enabled) => local.set({ [key]: enabled }) };
 })();

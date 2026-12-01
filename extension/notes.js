@@ -1,16 +1,19 @@
 CFPro.createNotes = problem => {
-  const { tr, element, button, disclosure, status, setStatus, extension } = CFPro;
+  const { tr, element, button, status, setStatus, extension } = CFPro;
   const { sync, onChanged } = extension.storage;
   const key = `note:${problem.id}`;
-  const { details, body } = disclosure(tr("Личные заметки", "Personal notes"));
+  const panel = element("section", "cfpro-notes");
+  const heading = element("h2", "cfpro-panel-title", tr("Личные заметки", "Personal notes"));
+  heading.id = "cfpro-notes-title";
+  panel.setAttribute("aria-labelledby", heading.id);
 
   const form = element("form", "cfpro-form cfpro-notes-form");
-  const label = element("label", "cfpro-label", tr("Текст заметки (Markdown)", "Note text (Markdown)"));
   const input = element("textarea", "cfpro-input");
   input.id = "cfpro-note";
-  input.rows = 6;
+  input.rows = 5;
   input.disabled = true;
-  label.htmlFor = input.id;
+  input.setAttribute("aria-label", tr("Текст заметки (Markdown)", "Note text (Markdown)"));
+  input.placeholder = tr("Запишите идею или план решения", "Write an idea or outline a solution");
 
   const preview = element("div", "cfpro-preview");
   preview.id = "cfpro-note-preview";
@@ -23,8 +26,18 @@ CFPro.createNotes = problem => {
   save.value = tr("Сохранить", "Save");
   save.type = "submit";
   save.disabled = true;
-  const download = button(tr("Скачать .md", "Download .md"));
+  const download = element("input", "submit cfpro-native-submit");
+  download.type = "button";
+  download.value = tr("Скачать .md", "Download .md");
   download.disabled = true;
+  const importButton = element("input", "submit cfpro-native-submit");
+  importButton.type = "button";
+  importButton.value = tr("Загрузить .md", "Import .md");
+  importButton.disabled = true;
+  const markdownFile = element("input");
+  markdownFile.type = "file";
+  markdownFile.accept = ".md";
+  markdownFile.hidden = true;
   const formats = element("div", "cfpro-actions cfpro-note-formats");
   formats.setAttribute("role", "group");
   formats.setAttribute("aria-label", tr("Форматирование Markdown", "Markdown formatting"));
@@ -61,20 +74,20 @@ CFPro.createNotes = problem => {
     });
     formats.append(control);
   }
-  formats.hidden = true;
+  formats.querySelectorAll("button").forEach(control => { control.disabled = true; });
   const tools = element("div", "cfpro-note-tools");
   tools.append(formats, toggle);
   const editor = element("div", "cfpro-note-editor");
   editor.append(tools, input, preview);
-  const actions = element("div", "cfpro-actions");
-  actions.append(save, download);
+  const actions = element("div", "cfpro-actions cfpro-note-actions");
+  actions.append(save, download, importButton);
   const message = status();
-  const files = CFPro.createNoteFiles(problem, message);
-  files.panel.hidden = true;
+  const retry = button(tr("Загрузить снова", "Try again"));
+  retry.hidden = true;
   const footer = element("div", "cfpro-form-footer");
-  footer.append(actions, message);
-  form.append(label, editor, footer, files.panel);
-  body.append(form);
+  footer.append(actions, message, retry);
+  form.append(editor, footer, markdownFile);
+  panel.append(heading, form);
 
   let saved = "";
   let loading = false;
@@ -93,8 +106,9 @@ CFPro.createNotes = problem => {
   }
 
   async function load() {
-    if (!details.open || loaded || loading) return;
+    if (loaded || loading) return;
     loading = true;
+    retry.disabled = true;
     setStatus(message, tr("Загрузка заметки…", "Loading note…"));
     try {
       const data = await sync.get(key);
@@ -103,18 +117,23 @@ CFPro.createNotes = problem => {
       input.disabled = false;
       toggle.disabled = false;
       loaded = true;
-      formats.hidden = files.panel.hidden = false;
-      files.load();
+      if (document.activeElement === retry) input.focus({ preventScroll: true });
+      retry.hidden = true;
+      formats.querySelectorAll("button").forEach(control => { control.disabled = false; });
+      importButton.disabled = false;
       updateSaveButton();
       setStatus(message, "");
     } catch {
-      setStatus(message, tr("Заметка недоступна. Сверните и снова откройте блок.", "Could not load the note. Close and reopen this section to retry."), true);
+      setStatus(message, tr("Не удалось загрузить заметку.", "Could not load the note."), true);
+      retry.hidden = false;
     } finally {
       loading = false;
+      retry.disabled = false;
     }
   }
 
-  details.addEventListener("toggle", load);
+  retry.addEventListener("click", load);
+  load();
 
   onChanged.addListener((changes, area) => {
     if (!loaded || area !== "sync" || !changes[key] || saving) return;
@@ -142,6 +161,37 @@ CFPro.createNotes = problem => {
       setStatus(message, tr("Загрузка Markdown началась.", "Markdown download started."));
     } catch {
       setStatus(message, tr("Не удалось скачать заметку. Проверьте папку в настройках CF Pro.", "Could not download note. Check the folder in CF Pro settings."), true);
+    }
+  });
+
+  importButton.addEventListener("click", () => markdownFile.click());
+  markdownFile.addEventListener("change", async () => {
+    const file = markdownFile.files[0];
+    markdownFile.value = "";
+    if (!file) return;
+    if (!/\.md$/i.test(file.name)) {
+      setStatus(message, tr("Выберите файл .md.", "Choose a .md file."), true);
+      return;
+    }
+
+    importButton.disabled = true;
+    try {
+      const text = await file.text();
+      if (input.value !== saved && !window.confirm(tr(
+        "Заменить несохранённый текст содержимым файла?",
+        "Replace the unsaved text with the file contents?"
+      ))) return;
+      input.value = text;
+      updateSaveButton();
+      if (!preview.hidden) renderPreview();
+      const statusText = input.value === saved
+        ? tr("Этот текст уже сохранён.", "This text is already saved.")
+        : tr("Файл загружен. Нажмите «Сохранить», чтобы сохранить заметку.", "File loaded. Select Save to save the note.");
+      setStatus(message, statusText);
+    } catch {
+      setStatus(message, tr("Не удалось прочитать файл .md.", "Could not read the .md file."), true);
+    } finally {
+      importButton.disabled = false;
     }
   });
 
@@ -181,7 +231,7 @@ CFPro.createNotes = problem => {
     }
   });
 
-  return details;
+  return panel;
 
   function renderMarkdown(source) {
     const escape = text => text.replace(/[&<>"']/g, character => ({

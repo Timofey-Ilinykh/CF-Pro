@@ -1,8 +1,7 @@
-CFPro.startProblemShortcuts = (problem, quickSubmit) => {
+CFPro.startProblemShortcuts = (problem, sidebar) => {
   const { parsePage, problemPage, siteUrl } = CFPro;
   const fromArchive = problem.submitPath === "/problemset/submit";
   const customSet = problem.roundPath.startsWith("/problemsets/");
-  const submitSummary = quickSubmit.querySelector("summary");
   let destinations = [];
   let shortcutsEnabled = false;
   let pending = false;
@@ -62,9 +61,11 @@ CFPro.startProblemShortcuts = (problem, quickSubmit) => {
       if (index !== problem.index) location.assign(url.href);
     } else if (event.code === "KeyS" || event.key.toLowerCase() === "s") {
       event.preventDefault();
-      quickSubmit.open = true;
-      submitSummary.scrollIntoView({ block: "start" });
-      submitSummary.focus({ preventScroll: true });
+      if (sidebar) {
+        const field = sidebar.editor.disabled || !sidebar.editor.getClientRects().length
+          ? sidebar.file : sidebar.editor;
+        field.focus();
+      } else location.assign(siteUrl(problem.submitPath).href);
     } else if (event.code === "KeyM" || event.key.toLowerCase() === "m") {
       event.preventDefault();
       location.assign(submissionsUrl().href);
@@ -72,10 +73,10 @@ CFPro.startProblemShortcuts = (problem, quickSubmit) => {
   });
 
   document.addEventListener("visibilitychange", load);
-  CFProSettings.observeShortcuts(enabled => {
+  CFProSettings.observeToggle("shortcuts", enabled => {
     shortcutsEnabled = enabled;
-    if (shortcutsEnabled) submitSummary.setAttribute("aria-keyshortcuts", "Alt+S");
-    else submitSummary.removeAttribute("aria-keyshortcuts");
+    if (shortcutsEnabled) sidebar?.editor.setAttribute("aria-keyshortcuts", "Alt+S");
+    else sidebar?.editor.removeAttribute("aria-keyshortcuts");
 
     load();
   });

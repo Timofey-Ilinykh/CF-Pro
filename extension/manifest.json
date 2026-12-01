@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "CF Pro",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Keyboard shortcuts, quick submissions, Markdown notes, and Codeforces statistics.",
-  "permissions": ["storage", "downloads"],
+  "permissions": ["storage", "downloads", "clipboardRead"],
   "background": { "scripts": ["downloads.js"], "service_worker": "downloads.js" },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "64": "icons/64.png", "128": "icons/128.png" },
   "action": { "default_title": "CF Pro", "default_popup": "settings.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
@@ -45,8 +45,20 @@
         "https://*.codeforces.com/group/*/contest/*/problem/*",
         "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problem/*"
       ],
+      "js": ["site-notifications.js"],
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://*.codeforces.com/problemset/problem/*/*",
+        "https://*.codeforces.com/problemsets/*/problem/*",
+        "https://*.codeforces.com/contest/*/problem/*",
+        "https://*.codeforces.com/gym/*/problem/*",
+        "https://*.codeforces.com/group/*/contest/*/problem/*",
+        "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problem/*"
+      ],
       "css": ["content.css"],
-      "js": ["common.js", "bookmarks.js", "settings.js", "vendor/marked.umd.js", "note-files.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
+      "js": ["common.js", "bookmarks.js", "settings.js", "vendor/marked.umd.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
     },
     {
       "matches": [
