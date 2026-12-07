@@ -7,21 +7,30 @@ CFPro.createNotes = problem => {
   heading.id = "cfpro-notes-title";
   panel.setAttribute("aria-labelledby", heading.id);
 
+  if (!document.getElementById("cfpro-katex-css")) {
+    // Load the stylesheet by its extension URL so Chromium also resolves the bundled fonts there.
+    const stylesheet = element("link");
+    stylesheet.id = "cfpro-katex-css";
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = extension.runtime.getURL("vendor/katex/katex.min.css");
+    document.head.append(stylesheet);
+  }
+
   const form = element("form", "cfpro-form cfpro-notes-form");
   const input = element("textarea", "cfpro-input");
   input.id = "cfpro-note";
   input.rows = 5;
   input.disabled = true;
+  input.hidden = true;
   input.setAttribute("aria-label", tr("Текст заметки (Markdown)", "Note text (Markdown)"));
   input.placeholder = tr("Запишите идею или план решения", "Write an idea or outline a solution");
 
   const preview = element("div", "cfpro-preview");
   preview.id = "cfpro-note-preview";
-  preview.hidden = true;
-  const toggle = button(tr("Предпросмотр", "Preview"));
+  const toggle = button(tr("Редактировать", "Edit"));
   toggle.disabled = true;
   toggle.setAttribute("aria-controls", preview.id);
-  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-expanded", "true");
   const save = element("input", "submit cfpro-native-submit");
   save.value = tr("Сохранить", "Save");
   save.type = "submit";
@@ -39,6 +48,7 @@ CFPro.createNotes = problem => {
   markdownFile.accept = ".md";
   markdownFile.hidden = true;
   const formats = element("div", "cfpro-actions cfpro-note-formats");
+  formats.hidden = true;
   formats.setAttribute("role", "group");
   formats.setAttribute("aria-label", tr("Форматирование Markdown", "Markdown formatting"));
   const commands = [
@@ -48,6 +58,8 @@ CFPro.createNotes = problem => {
     ["H", tr("Заголовок", "Heading"), "## "],
     ["•", tr("Маркированный список", "Bulleted list"), "- "],
     ["</>", tr("Блок кода", "Code block"), "\x60\x60\x60\n", "\n\x60\x60\x60", "code", true],
+    ["$…$", tr("Формула в строке", "Inline math"), "$", "$"],
+    ["$$…$$", tr("Формула отдельным блоком", "Display math"), "$$\n", "\n$$", null, true],
     ["↗", tr("Ссылка", "Link"), "[", "](https://)"]
   ];
   for (const [symbol, name, before, after, tag, ownLines] of commands) {
@@ -114,10 +126,11 @@ CFPro.createNotes = problem => {
       const data = await sync.get(key);
       saved = typeof data[key] === "string" ? data[key] : "";
       input.value = saved;
+      renderPreview();
       input.disabled = false;
       toggle.disabled = false;
       loaded = true;
-      if (document.activeElement === retry) input.focus({ preventScroll: true });
+      if (document.activeElement === retry) toggle.focus({ preventScroll: true });
       retry.hidden = true;
       formats.querySelectorAll("button").forEach(control => { control.disabled = false; });
       importButton.disabled = false;
@@ -246,13 +259,53 @@ CFPro.createNotes = problem => {
       if (!/^https?:\/\//i.test(href)) return label;
       return `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     };
-    const parsed = CFPro.parsePage(marked.parse(source, { renderer, async: false }));
+    const formulas = [];
+    // Keep formula sources out of the HTML. Render them after copying the allowed Markdown nodes.
+    function mathPlaceholder(token) {
+      const index = formulas.push(token) - 1;
+      return `<span data-cfpro-math="${index}"></span>`;
+    }
+
+    const markdown = new marked.Marked({ renderer, extensions: [
+      {
+        name: "inlineMath",
+        level: "inline",
+        start: source => source.match(/(?<![\\$])\$(?![$\s])/)?.index,
+        tokenizer(source) {
+          const match = /^\$(?![$\s])((?:\\[^\n]|[^\\$\n])+?)(?<!\s)\$(?![$\d])/.exec(source);
+          if (match) return { type: "inlineMath", raw: match[0], text: match[1] };
+        },
+        renderer: mathPlaceholder
+      },
+      {
+        name: "displayMath",
+        level: "block",
+        start: source => source.match(/(?:^|\n)(?= {0,3}\$\$(?!\$))/)?.index,
+        tokenizer(source) {
+          const match = /^ {0,3}\$\$[ \t]*\n([\s\S]*?)\n {0,3}\$\$[ \t]*(?:\n|$)/.exec(source)
+            || /^ {0,3}\$\$((?:\\[^\n]|[^\\$\n])+)\$\$[ \t]*(?:\n|$)/.exec(source);
+          if (match?.[1].trim()) return { type: "displayMath", raw: match[0], text: match[1].trim() };
+        },
+        renderer: mathPlaceholder
+      }
+    ] });
+    const parsed = CFPro.parsePage(markdown.parse(source));
     const allowed = new Set("p br hr h1 h2 h3 h4 h5 h6 strong em del a pre code blockquote ul ol li table thead tbody tr th td input".split(" "));
     const fragment = document.createDocumentFragment();
+    const macros = Object.create(null);
     function appendChildren(parent, target) {
       for (const node of parent.childNodes) {
         if (node.nodeType === Node.TEXT_NODE) {
           target.append(node.textContent);
+          continue;
+        }
+        if (node.localName === "span" && node.hasAttribute("data-cfpro-math")) {
+          const formula = formulas[Number(node.getAttribute("data-cfpro-math"))];
+          if (!formula) continue;
+          const displayMode = formula.type === "displayMath";
+          const math = displayMode ? element("div", "cfpro-note-math-block") : element("span");
+          katex.render(formula.text, math, { displayMode, macros, throwOnError: false, trust: false, maxSize: 25 });
+          target.append(math);
           continue;
         }
         if (!allowed.has(node.localName)) continue;

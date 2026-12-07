@@ -238,6 +238,7 @@
 }
 
 .cfpro-preview pre { background: var(--cfpro-subtle); overflow: auto; padding: 8px; }
+.cfpro-preview .cfpro-note-math-block { overflow: auto; }
 .cfpro-preview > :first-child { margin-top: 0; }
 .cfpro-preview > :last-child { margin-bottom: 0; }
 .cfpro-note-formats { gap: 3px; }

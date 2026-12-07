@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CF Pro",
-  "version": "1.4.2",
+  "version": "1.4.4",
   "description": "Keyboard shortcuts, quick submissions, Markdown notes, and Codeforces statistics.",
   "permissions": ["storage", "downloads", "clipboardRead"],
   "background": { "scripts": ["downloads.js"], "service_worker": "downloads.js" },
@@ -14,6 +14,9 @@
       "data_collection_permissions": { "required": ["websiteContent"] }
     }
   },
+  "web_accessible_resources": [
+    { "resources": ["vendor/katex/katex.min.css", "vendor/katex/fonts/*.woff2"], "matches": ["https://*.codeforces.com/*"] }
+  ],
   "content_scripts": [
     {
       "matches": ["https://*.codeforces.com/contest/*/problems*", "https://*.codeforces.com/gym/*/problems*", "https://*.codeforces.com/group/*/contest/*/problems*", "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problems*"],
@@ -58,7 +61,7 @@
         "https://*.codeforces.com/edu/course/*/lesson/*/practice/contest/*/problem/*"
       ],
       "css": ["content.css"],
-      "js": ["common.js", "bookmarks.js", "settings.js", "vendor/marked.umd.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
+      "js": ["common.js", "bookmarks.js", "settings.js", "vendor/marked.umd.js", "vendor/katex/katex.min.js", "notes.js", "submit.js", "problem-nav.js", "problem.js"]
     },
     {
       "matches": [
